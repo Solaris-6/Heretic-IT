@@ -435,6 +435,7 @@ def run():
         batch_size = 4
         best_batch_size = -1
         best_performance = -1
+        oom_at_start = False
 
         while batch_size <= settings.max_batch_size:
             print(f"* Provo dimensione batch [bold]{batch_size}[/]... ", end="")
@@ -450,10 +451,17 @@ def run():
                 responses = model.get_responses(prompts)
                 end_time = time.perf_counter()
             except Exception as error:
-                if batch_size == 4:
+                if batch_size == 4 and not oom_at_start:
                     # Il primo batch testato fallisce, prova con 1.
                     batch_size = 1
+                    oom_at_start = True
                     continue
+
+                if batch_size == 1:
+                    # Anche batch=1 fallisce, usa 1 come default e continua.
+                    print(f"[yellow]Fallito, uso batch=1[/]")
+                    best_batch_size = 1
+                    break
 
                 formatted = format_exception(error)
                 if "\n" in formatted:
