@@ -3,7 +3,7 @@ name = "heretic-llm"
 version = "1.4.0"
 description = "Fully automatic censorship removal for language models"
 readme = "README.md"
-license = "AGPL-3.0-or-later"
+license = "MIT"
 authors = [
     { name = "Philipp Emanuel Weidmann", email = "pew@worldwidemann.com" }
 ]
@@ -14,7 +14,7 @@ classifiers = [
     "Environment :: Console",
     "Environment :: GPU",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "License :: OSI Approved :: MIT License",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -58,11 +58,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://heretic-project.org"
-Documentation = "https://heretic-project.org/tutorial"
-Repository = "https://github.com/p-e-w/heretic.git"
-Issues = "https://github.com/p-e-w/heretic/issues"
-Changelog = "https://github.com/p-e-w/heretic/releases"
+Homepage = "https://github.com/Giano-ea/Heretic-IT"
+Repository = "https://github.com/Giano-ea/Heretic-IT.git"
+Issues = "https://github.com/Giano-ea/Heretic-IT/issues"
 
 [project.scripts]
 heretic = "heretic.main:main"

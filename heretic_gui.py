@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Interfaccia grafica per Heretic - Rimozione automatica della censura per modelli linguistici
 
 import os
@@ -9,16 +9,15 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, scrolledtext
 from pathlib import Path
 
-# Aggiungi la directory del script al path per trovare Languages/
+# Aggiungi la directory dello script al path per trovare Languages/
 SCRIPT_DIR = Path(__file__).parent.resolve()
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from Languages import t, get_language, set_language, AVAILABLE_LANGUAGES
 
-# Configurazione percorsi
+# Configurazione percorsi - tutto relativo allo script
 VENV_DIR = SCRIPT_DIR / ".venv"
-HERETIC_SRC = Path(r"D:\Heretic\src")
 PYTHON_EXE = VENV_DIR / "Scripts" / "python.exe"
 PIP_EXE = VENV_DIR / "Scripts" / "pip.exe"
 HERETIC_EXE = VENV_DIR / "Scripts" / "heretic.exe"
@@ -29,8 +28,6 @@ DEPENDENCIES = [
     "bitsandbytes~=0.49",
     "datasets~=4.7",
     "huggingface-hub~=1.7",
-    "immutabledict~=4.3",
-    "langdetect~=1.0",
     "lm-eval[hf]~=0.4",
     "numpy~=2.2",
     "optuna~=4.7",
@@ -933,13 +930,13 @@ class HereticGUI:
                     text=True,
                 )
 
-                self._log(t("LOG_INSTALLING_HERETIC", path=str(HERETIC_SRC.parent)))
+                self._log(t("LOG_INSTALLING_HERETIC", path=str(SCRIPT_DIR)))
                 result = subprocess.run(
                     [
                         str(PIP_EXE),
                         "install",
                         "-e",
-                        str(HERETIC_SRC.parent),
+                        str(SCRIPT_DIR),
                     ],
                     capture_output=True,
                     text=True,

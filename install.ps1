@@ -13,7 +13,7 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $VenvDir = Join-Path $ScriptDir ".venv"
 $PythonExe = Join-Path $VenvDir "Scripts\python.exe"
 $PipExe = Join-Path $VenvDir "Scripts\pip.exe"
-$HereticSrc = "D:\Heretic"
+$HereticSrc = Join-Path $ScriptDir ""
 
 Write-Host ""
 Write-Host "============================================" -ForegroundColor Cyan

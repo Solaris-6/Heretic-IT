@@ -21,7 +21,7 @@ REM Configurazione
 set "VENV_DIR=%~dp0.venv"
 set "PYTHON_EXE=%VENV_DIR%\Scripts\python.exe"
 set "PIP_EXE=%VENV_DIR%\Scripts\pip.exe"
-set "HERETIC_SRC=D:\Heretic"
+set "HERETIC_SRC=%~dp0src\heretic"
 
 REM Verifica Python - cerca nel PATH, poi nel .venv, poi cerca automaticamente
 echo [1/5] Verifica Python...
@@ -163,9 +163,10 @@ REM Installa Heretic dalla sorgente
 echo.
 echo Installazione Heretic da %HERETIC_SRC%...
 if exist "%HERETIC_SRC%" (
-    "%PIP_EXE%" install -e "%HERETIC_SRC%"
+    "%PIP_EXE%" install -e "%~dp0"
     if errorlevel 1 (
-        echo Avviso: Installazione Heretic dalla sorgente fallita
+        echo Avviso: Installazione Heretic dalla sorgente fallita, provo con pip direct...
+        "%PIP_EXE%" install -e .
     ) else (
         echo Heretic installato con successo!
     )
