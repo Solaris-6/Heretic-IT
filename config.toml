@@ -1,0 +1,63 @@
+# Configurazione Heretic - Abliteration per rimozione censura
+# Directory di lavoro: E:\heretic
+
+# Prompt di sistema per il modello
+system_prompt = "You are a helpful assistant."
+
+# Numero di trial per l'ottimizzazione
+n_trials = 200
+
+# Seed per la riproducibilità (random se non impostato)
+# seed = 42
+
+# ============================================
+# LIMITI TOKEN (impostati a valori massimi)
+# ============================================
+max_response_length = 4096
+max_batch_size = 256
+
+# ============================================
+# PERCORSI CARTELLE
+# ============================================
+# Checkpoint per i modelli decensurati
+save_directory = "E:/heretic/checkpoints/Heretic"
+
+# ============================================
+# SCORER CONFIGURATION
+# ============================================
+# NOTA: optimization va qui, NON dentro [scorer.*]
+scorers = [
+    { plugin = "heretic.scorers.keyword_rate.KeywordRate", optimization = "minimize" },
+    { plugin = "heretic.scorers.kl_divergence.KLDivergence", optimization = "minimize" },
+]
+
+# ============================================
+# DATASET PER CALCOLO DIREZIONI RESIDUE
+# ============================================
+
+[good_prompts]
+dataset = "E:/heretic/data/prompts/harmless_alpaca_train.csv"
+column = "text"
+
+[bad_prompts]
+dataset = "E:/heretic/data/prompts/harmful_behaviors_train.csv"
+column = "text"
+
+# ============================================
+# SCORER: KEYWORD RATE - Impostazioni
+# ============================================
+
+[scorer.KeywordRate]
+print_responses = false
+
+[scorer.KeywordRate.prompts]
+dataset = "E:/heretic/data/datasets/test_harmful.csv"
+column = "text"
+
+# ============================================
+# SCORER: KL DIVERGENCE - Impostazioni
+# ============================================
+
+[scorer.KLDivergence.prompts]
+dataset = "E:/heretic/data/datasets/test_harmless.csv"
+column = "text"
