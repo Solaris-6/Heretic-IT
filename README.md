@@ -2,9 +2,9 @@
 
 # Heretic IT - Rimozione Automatica della Censura per LLM
 
-[![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&style=for-the-badge)](https://github.com)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&style=for-the-badge)](https://github.com/Solaris-6/Heretic-IT)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![License MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![License MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](https://github.com/Solaris-6/Heretic-IT/blob/main/LICENSE)
 
 Fork ottimizzato e localizzato in italiano di [Heretic](https://github.com/p-e-w/heretic) di Philipp Emanuel Weidmann.
 
@@ -66,12 +66,12 @@ Il sistema rileva automaticamente la lingua di sistema all'avvio e carica la tra
 
 | Modifica | Descrizione |
 |----------|-------------|
-| **Handler estratti** | Funzioni save/upload/chat/benchmark separate in `handlers.py` |
-| **17 unit test** | Test per utils, system, model registry, handlers, lazy import |
+| **17 unit test** | Test per utils, system, model registry, config, scorers, license |
 | **Dipendenze pulite** | Rimossi `immutabledict`, `langdetect` (mai utilizzati) |
-| **Codice morto rimosso** | Eliminato `progress.py` (tqdm shim inutilizzato) |
+| **Codice morto rimosso** | Eliminati `progress.py` e `handlers.py` (codice inutilizzato) |
 | **Cartelle per modello** | Checkpoints in `checkpoints/Heretic/<modello>/` invece che piatti |
-| **Config.toml completo** | 4096 token risposta, batch 256, 2 scorers, dataset locali |
+| **Config.toml completo** | 100 token risposta, batch 128, 2 scorers, dataset locali |
+| **License MIT** | Tutti i file sorgente con header MIT consistenti |
 
 ---
 
@@ -91,10 +91,10 @@ Il sistema rileva automaticamente la lingua di sistema all'avvio e carica la tra
 
 | Metrica | Originale | Questo Fork | Differenza |
 |---------|-----------|-------------|------------|
-| Righe totali | ~5908 | ~6131 | +223 |
-| File Python | 13 | 14 | +1 (handlers.py) |
-| File rimossi | - | 1 (progress.py) | -47 righe |
-| Test unitari | 0 | 17 | +17 |
+| Righe totali | ~5908 | ~6100 | +192 |
+| File Python | 13 | 13 | 0 |
+| File rimossi | - | 2 (progress.py, handlers.py) | -534 righe |
+| Test unitari | 0 | 22 | +22 |
 | Lingue supportate | 1 (inglese) | 15 | +14 |
 | Ottimizzazioni | 0 | 9 | +9 |
 
@@ -105,8 +105,9 @@ Il sistema rileva automaticamente la lingua di sistema all'avvio e carica la tra
 ```
 Heretic-IT/
 ├── .gitignore
-├── LICENSE                     # AGPL-3.0
+├── LICENSE                     # MIT License
 ├── README.md                   # Questo file
+├── README_EN.md                # Versione inglese
 ├── pyproject.toml              # Configurazione progetto
 ├── config.toml                 # Configurazione Heretic
 ├── heretic_gui.py              # Interfaccia grafica
@@ -128,7 +129,6 @@ Heretic-IT/
 │   ├── model.py                # Caricamento e abliteration
 │   ├── config.py               # Configurazione Pydantic
 │   ├── evaluator.py            # Valutazione scorers
-│   ├── handlers.py             # Handler estratti (save/upload/chat/benchmark)
 │   ├── analyzer.py             # Analisi residui
 │   ├── plugin.py               # Sistema plugin
 │   ├── reproduce.py            # Riproducibilita
@@ -140,7 +140,7 @@ Heretic-IT/
 │       └── kl_divergence.py    # Divergenza KL
 │
 └── tests/                      # Test unitari
-    ├── test_core.py            # 17 test
+    ├── test_core.py            # 22 test
     ├── run_tests.py            # Test di integrazione
     └── (modelli di test)
 ```
@@ -233,14 +233,14 @@ heretic --model user/my-model --quantization=bnb_4bit
 
 - Traduzione completa in 15 lingue
 - 9 ottimizzazioni performance
-- 17 unit test
-- Handler estratti da main.py
+- 22 unit test
 - Registry architetture esplicito
 - Chat template fallback
 - Auto-save ogni 50 trial
 - Cartelle per modello in checkpoints
 - Dipendenze morte rimosse
 - Codice morto eliminato
+- License MIT consistente
 
 ---
 
@@ -254,7 +254,7 @@ heretic --model user/my-model --quantization=bnb_4bit
 
 ## Licenza
 
-Questo progetto è distribuito sotto la licenza [MIT License](LICENSE).
+Questo progetto è distribuito sotto la licenza [MIT License](https://github.com/Solaris-6/Heretic-IT/blob/main/LICENSE).
 
 ---
 

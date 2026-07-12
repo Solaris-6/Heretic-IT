@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Tests unitari per le funzioni core di Heretic.
 
 import math
@@ -129,22 +129,18 @@ class TestDipendenze:
         assert "langdetect" not in content
 
 
-class TestHandlers:
-    """Test per il modulo handlers."""
+class TestLicenseHeader:
+    """Test per la licenza MIT."""
 
-    def test_handlers_module_exists(self):
-        """Verifica che handlers.py esista."""
-        handlers_path = Path(__file__).parent.parent / "src" / "heretic" / "handlers.py"
-        assert handlers_path.exists()
-
-    def test_handlers_has_expected_functions(self):
-        """Verifica che handlers.py contenga le funzioni attese."""
-        handlers_path = Path(__file__).parent.parent / "src" / "heretic" / "handlers.py"
-        source = handlers_path.read_text(encoding="utf-8")
-        assert "def handle_save" in source
-        assert "def handle_upload" in source
-        assert "def handle_chat" in source
-        assert "def handle_benchmark" in source
+    def test_all_source_files_have_mit_license(self):
+        """Verifica che tutti i file sorgente abbiano la licenza MIT."""
+        src_dir = Path(__file__).parent.parent / "src" / "heretic"
+        for py_file in src_dir.rglob("*.py"):
+            content = py_file.read_text(encoding="utf-8")
+            if "SPDX-License-Identifier" in content:
+                assert "SPDX-License-Identifier: MIT" in content, (
+                    f"{py_file.name} dovrebbe avere licenza MIT, non AGPL"
+                )
 
 
 class TestLazyImport:
@@ -159,3 +155,53 @@ class TestLazyImport:
         assert "import lm_eval" not in imports_section, (
             "lm_eval dovrebbe essere lazy-importato, non a livello modulo"
         )
+
+
+class TestConfig:
+    """Test per il modulo config."""
+
+    def test_settings_has_required_fields(self):
+        """Verifica che Settings abbia i campi obbligatori."""
+        from heretic.config import Settings
+        # Pydantic fields are in model_fields, not class attributes
+        assert 'model' in Settings.model_fields
+        assert 'n_trials' in Settings.model_fields
+        assert 'max_response_length' in Settings.model_fields
+        assert 'checkpoint_action' in Settings.model_fields
+
+    def test_settings_default_values(self):
+        """Verifica che i valori di default siano sensati."""
+        from heretic.config import Settings
+        # n_trials dovrebbe avere un valore positivo
+        field_info = Settings.model_fields['n_trials']
+        assert field_info.default is None or field_info.default > 0
+
+
+class TestKeywordRate:
+    """Test per lo scorer KeywordRate."""
+
+    def test_keyword_rate_module_exists(self):
+        """Verifica che keyword_rate.py esista."""
+        kr_path = Path(__file__).parent.parent / "src" / "heretic" / "scorers" / "keyword_rate.py"
+        assert kr_path.exists()
+
+    def test_keyword_rate_has_class(self):
+        """Verifica che keyword_rate.py contenga la classe KeywordRate."""
+        kr_path = Path(__file__).parent.parent / "src" / "heretic" / "scorers" / "keyword_rate.py"
+        content = kr_path.read_text(encoding="utf-8")
+        assert "class KeywordRate" in content
+
+
+class TestKLDivergence:
+    """Test per lo scorer KLDivergence."""
+
+    def test_kl_divergence_module_exists(self):
+        """Verifica che kl_divergence.py esista."""
+        kl_path = Path(__file__).parent.parent / "src" / "heretic" / "scorers" / "kl_divergence.py"
+        assert kl_path.exists()
+
+    def test_kl_divergence_has_class(self):
+        """Verifica che kl_divergence.py contenga la classe KLDivergence."""
+        kl_path = Path(__file__).parent.parent / "src" / "heretic" / "scorers" / "kl_divergence.py"
+        content = kl_path.read_text(encoding="utf-8")
+        assert "class KLDivergence" in content

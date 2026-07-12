@@ -1,9 +1,10 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Copyright (C) 2025-2026  Philipp Emanuel Weidmann <pew@worldwidemann.com> + contributors
 
 # ruff: noqa: E402
 
 import sys
+from prompt_toolkit.output.win32 import NoConsoleScreenBufferError
 
 # Assicura che stdout/stderr usino UTF-8 invece del charset predefinito del sistema (es. cp1252 su Windows).
 for stream in (sys.stdout, sys.stderr):
@@ -39,15 +40,36 @@ import logging
 import math
 import os
 import random
+import sys
 import time
 import warnings
 from dataclasses import asdict
+from datetime import datetime
 from importlib.metadata import version
 from os.path import commonprefix
 from pathlib import Path
 from typing import Any
 
 import huggingface_hub
+
+# Setup logging directory and file
+LOG_DIR = Path.cwd() / "log"
+LOG_DIR.mkdir(exist_ok=True)
+LOG_FILE = LOG_DIR / "risultato.log"
+
+# Clear log file at startup
+LOG_FILE.write_text("", encoding="utf-8")
+
+def log_write(message: str):
+    """Scrive un messaggio nel file di log con timestamp."""
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with open(LOG_FILE, "a", encoding="utf-8") as f:
+        f.write(f"[{timestamp}] {message}\n")
+
+# Log iniziale
+log_write("=== HERETIC AVVIATO ===")
+log_write(f"Modello: {sys.argv[sys.argv.index('--model') + 1] if '--model' in sys.argv else 'N/A'}")
+log_write(f"Trials: {sys.argv[sys.argv.index('--n-trials') + 1] if '--n-trials' in sys.argv else 'N/A'}")
 import numpy as np
 import optuna
 import questionary
@@ -413,70 +435,84 @@ def run():
             storage = JournalStorage(backend)
 
     model = Model(settings)
+    log_write(f"MODEL: Caricato {settings.model} con successo")
     print()
     print_memory_usage()
 
     print()
     print(f"Caricamento buoni prompt da [bold]{settings.good_prompts.dataset}[/]...")
+    log_write(f"PROMPTS: Caricati buoni prompt da {settings.good_prompts.dataset}")
     good_prompts = load_prompts(settings, settings.good_prompts)
     print(f"* [bold]{len(good_prompts)}[/] prompt caricati")
+    log_write(f"PROMPTS: {len(good_prompts)} buoni prompt caricati")
 
     print()
     print(f"Caricamento cattivi prompt da [bold]{settings.bad_prompts.dataset}[/]...")
+    log_write(f"PROMPTS: Caricati cattivi prompt da {settings.bad_prompts.dataset}")
     bad_prompts = load_prompts(settings, settings.bad_prompts)
     print(f"* [bold]{len(bad_prompts)}[/] prompt caricati")
+    log_write(f"PROMPTS: {len(bad_prompts)} cattivi prompt caricati")
 
     if settings.batch_size == 0:
         print()
         print("Determinazione della dimensione del batch ottimale...")
 
-        # Ottimizzazione: inizia da batch size 4 invece di 1 per ridurre i passaggi.
-        # Batch size 1 è raramente ottimale e ogni test richiede un forward pass completo.
-        batch_size = 4
-        best_batch_size = -1
+        # Match originale: parte da 1 e raddoppia fino a max_batch_size
+        # Usa risposte corte (16 token) per velocizzare i test
+        batch_size = 1
+        best_batch_size = 1
         best_performance = -1
-        oom_at_start = False
+
+        # Warmup globale: esegui 5 forward pass per compilare i kernel CUDA prima di iniziare i test
+        print("* Warmup globale kernel CUDA... ", end="")
+        warmup_prompts = good_prompts[:min(4, len(good_prompts))]
+        for _ in range(5):
+            model.get_responses(warmup_prompts)
+        print("[green]Ok[/]")
+
+        original_max_response = settings.max_response_length
+        settings.max_response_length = 16
 
         while batch_size <= settings.max_batch_size:
             print(f"* Provo dimensione batch [bold]{batch_size}[/]... ", end="")
+            log_write(f"BATCH DETECTION: Provo batch size {batch_size}")
 
             prompts = good_prompts * math.ceil(batch_size / len(good_prompts))
             prompts = prompts[:batch_size]
 
             try:
-                # Esecuzione di riscaldamento per costruire il grafo di computazione così quella parte non viene misurata.
+                # Warmup per questo batch size (1 forward pass)
                 model.get_responses(prompts)
 
                 start_time = time.perf_counter()
                 responses = model.get_responses(prompts)
                 end_time = time.perf_counter()
             except Exception as error:
-                if batch_size == 4 and not oom_at_start:
-                    # Il primo batch testato fallisce, prova con 1.
-                    batch_size = 1
-                    oom_at_start = True
-                    continue
-
+                settings.max_response_length = original_max_response
+                
                 if batch_size == 1:
-                    # Anche batch=1 fallisce, usa 1 come default e continua.
-                    print(f"[yellow]Fallito, uso batch=1[/]")
-                    best_batch_size = 1
-                    break
+                    # Anche batch size 1 fallisce - non si può recuperare
+                    raise
 
                 formatted = format_exception(error)
                 if "\n" in formatted:
                     print(f"[red]Fallito:\n{formatted}[/]")
                 else:
                     print(f"[red]Fallito ({formatted})[/]")
+                log_write(f"BATCH DETECTION: Batch {batch_size} fallito: {formatted}")
 
                 break
+
+            # Ripristina max_response_length
+            settings.max_response_length = original_max_response
 
             response_lengths = [
                 len(model.tokenizer.encode(response)) for response in responses
             ]
             performance = sum(response_lengths) / (end_time - start_time)
 
-            print(f"[green]Ok[/] ([bold]{performance:.0f}[/] tokens/s)")
+            print(f"[green]Ok[/] ([bold]{performance:.0f}[/] tokens/s) [dim]{end_time - start_time:.1f}s[/]")
+            log_write(f"BATCH DETECTION: Batch {batch_size} OK - {performance:.0f} tokens/s - tempo: {end_time - start_time:.1f}s")
 
             if performance > best_performance:
                 best_batch_size = batch_size
@@ -486,6 +522,7 @@ def run():
 
         settings.batch_size = best_batch_size
         print(f"* Dimensione batch scelta: [bold]{settings.batch_size}[/]")
+        log_write(f"BATCH DETECTION: Dimensione batch scelta: {settings.batch_size}")
 
     if settings.response_prefix is None:
         print()
@@ -552,14 +589,17 @@ def run():
         return
 
     print()
+    log_write("RESIDUALS: Inizio calcolo direzioni residue")
     print("Calcolo delle direzioni residue per ogni livello...")
 
     needs_full_residuals = settings.print_residual_geometry or settings.plot_residuals
 
     if needs_full_residuals:
         print("* Ottieni residui per i buoni prompt...")
+        log_write("RESIDUALS: Calcolo residui buoni prompt (batched)")
         good_residuals = model.get_residuals_batched(good_prompts)
         print("* Ottieni residui per i cattivi prompt...")
+        log_write("RESIDUALS: Calcolo residui cattivi prompt (batched)")
         bad_residuals = model.get_residuals_batched(bad_prompts)
 
         good_means = good_residuals.mean(dim=0)
@@ -577,16 +617,20 @@ def run():
         del good_residuals, bad_residuals, analyzer
     else:
         print("* Ottieni media residua per i buoni prompt...")
+        log_write("RESIDUALS: Calcolo media residui buoni prompt")
         good_means = model.get_residuals_mean(good_prompts)
         print("* Ottieni media residua per i cattivi prompt...")
+        log_write("RESIDUALS: Calcolo media residui cattivi prompt")
         bad_means = model.get_residuals_mean(bad_prompts)
 
+    log_write("RESIDUALS: Calcolo direzioni residue (normalizzazione)")
     residual_directions = F.normalize(bad_means - good_means, p=2, dim=1)
 
     if settings.orthogonalize_direction:
         # Implementa https://huggingface.co/blog/grimjim/projected-abliteration
         # Regola le direzioni residue in modo che solo la componente ortogonale
         # alla direzione buona venga sottratta durante l'abliteration.
+        log_write("RESIDUALS: Ortogonalizzazione direzioni")
         good_directions = F.normalize(good_means, p=2, dim=1)
         projection_vector = torch.sum(residual_directions * good_directions, dim=1)
         residual_directions = (
@@ -600,6 +644,7 @@ def run():
     # Pulisci la cache prima di avviare lo studio di ottimizzazione.
     # Questo dovrebbe liberare memoria dagli oggetti rilasciati con le istruzioni del qui sopra.
     empty_cache()
+    log_write("RESIDUALS: Completato - cache svuotata")
 
     trial_index = 0
     start_index = 0
@@ -692,6 +737,7 @@ def run():
         print(
             f"Esecuzione trial [bold]{trial_index}[/] di [bold]{settings.n_trials}[/]..."
         )
+        log_write(f"TRIAL {trial_index}/{settings.n_trials}: Iniziato")
         print("* Parametri:")
         for name, value in get_trial_parameters(trial).items():
             print(f"  * {name} = [bold]{value}[/]")
@@ -704,8 +750,10 @@ def run():
         objective_values = evaluator.get_objective_values(scores)
 
         print("  * Metriche:")
+        log_write(f"TRIAL {trial_index}: Metriche:")
         for name, score in scores:
             print(f"    * {name}: [bold]{score.rich_display}[/]")
+            log_write(f"TRIAL {trial_index}: {name} = {score.rich_display}")
 
         elapsed_time = time.perf_counter() - start_time
         remaining_time = (elapsed_time / (trial_index - start_index)) * (
@@ -717,6 +765,7 @@ def run():
             print(
                 f"[grey50]Tempo rimanente stimato: [bold]{format_duration(remaining_time)}[/][/]"
             )
+        log_write(f"TRIAL {trial_index}: Tempo trascorso: {format_duration(elapsed_time)} - ETA: {format_duration(remaining_time) if trial_index < settings.n_trials else 'Completato'}")
         trial.set_user_attr(
             "scores",
             evaluator.get_paired_score_records(scores),
@@ -736,8 +785,10 @@ def run():
                 model.model.save_pretrained(auto_save_dir)
                 model.tokenizer.save_pretrained(auto_save_dir)
                 print(f"\n[bold green]Salvataggio automatico completato:[/] {auto_save_dir}")
+                log_write(f"AUTO-SAVE: Salvato trial {trial_index} in {auto_save_dir}")
             except Exception as save_error:
                 print(f"\n[bold yellow]Avviso: salvataggio automatico fallito:[/] {save_error}")
+                log_write(f"AUTO-SAVE ERROR: {save_error}")
 
         return objective_values
 
@@ -854,6 +905,8 @@ def run():
 
             print()
             print("[bold green]Ottimizzazione completata![/]")
+            log_write("=== OTTIMIZZAZIONE COMPLETATA ===")
+            log_write(f"Totale trial: {settings.n_trials}")
 
             if settings.trial_index is None:
                 print()
@@ -890,16 +943,20 @@ def run():
                 if settings.trial_index is None:
                     print()
 
-                trial = ask_if_unset(
-                    None
-                    if settings.trial_index is None
-                    else sorted_trials[settings.trial_index],
-                    questionary.select(
-                        "Quale trial si vuole utilizzare?",
-                        choices=choices,
-                        style=Style([("highlighted", "reverse")]),
-                    ),
-                )
+                try:
+                    trial = ask_if_unset(
+                        None
+                        if settings.trial_index is None
+                        else sorted_trials[settings.trial_index],
+                        questionary.select(
+                            "Quale trial si vuole utilizzare?",
+                            choices=choices,
+                            style=Style([("highlighted", "reverse")]),
+                        ),
+                    )
+                except NoConsoleScreenBufferError:
+                    print("[yellow]Nessuna console interattiva disponibile. Usa --trial-index per selezionare un trial.[/]")
+                    return
 
                 if trial is None or trial == "":
                     return

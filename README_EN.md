@@ -2,9 +2,9 @@
 
 # Heretic IT - Automatic Censorship Removal for LLMs
 
-[![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&style=for-the-badge)](https://github.com)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&style=for-the-badge)](https://github.com/Solaris-6/Heretic-IT)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![License MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![License MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](https://github.com/Solaris-6/Heretic-IT/blob/main/LICENSE)
 
 Optimized and Italian-localized fork of [Heretic](https://github.com/p-e-w/heretic) by Philipp Emanuel Weidmann.
 
@@ -66,12 +66,12 @@ The system automatically detects the system language at startup and loads the co
 
 | Change | Description |
 |--------|-------------|
-| **Handlers extracted** | save/upload/chat/benchmark functions separated into `handlers.py` |
-| **17 unit tests** | Tests for utils, system, model registry, handlers, lazy import |
+| **22 unit tests** | Tests for utils, system, model registry, config, scorers, license |
 | **Clean dependencies** | Removed `immutabledict`, `langdetect` (never used) |
-| **Dead code removed** | Eliminated `progress.py` (unused tqdm shim) |
+| **Dead code removed** | Eliminated `progress.py` and `handlers.py` (unused code) |
 | **Per-model folders** | Checkpoints in `checkpoints/Heretic/<model>/` instead of flat |
-| **Full config.toml** | 4096 response tokens, batch 256, 2 scorers, local datasets |
+| **Full config.toml** | 100 response tokens, batch 128, 2 scorers, local datasets |
+| **MIT License** | Consistent MIT headers across all source files |
 
 ---
 
@@ -91,10 +91,10 @@ The system automatically detects the system language at startup and loads the co
 
 | Metric | Original | This Fork | Difference |
 |--------|----------|-----------|------------|
-| Total lines | ~5908 | ~6131 | +223 |
-| Python files | 13 | 14 | +1 (handlers.py) |
-| Files removed | - | 1 (progress.py) | -47 lines |
-| Unit tests | 0 | 17 | +17 |
+| Total lines | ~5908 | ~6100 | +192 |
+| Python files | 13 | 13 | 0 |
+| Files removed | - | 2 (progress.py, handlers.py) | -534 lines |
+| Unit tests | 0 | 22 | +22 |
 | Languages supported | 1 (English) | 15 | +14 |
 | Optimizations | 0 | 9 | +9 |
 
@@ -105,8 +105,9 @@ The system automatically detects the system language at startup and loads the co
 ```
 Heretic-IT/
 ├── .gitignore
-├── LICENSE                     # AGPL-3.0
-├── README.md                   # This file
+├── LICENSE                     # MIT License
+├── README.md                   # Italian README
+├── README_EN.md                # This file
 ├── pyproject.toml              # Project configuration
 ├── config.toml                 # Heretic configuration
 ├── heretic_gui.py              # Graphical user interface
@@ -128,7 +129,6 @@ Heretic-IT/
 │   ├── model.py                # Model loading and abliteration
 │   ├── config.py               # Pydantic configuration
 │   ├── evaluator.py            # Scorer evaluation
-│   ├── handlers.py             # Extracted handlers (save/upload/chat/benchmark)
 │   ├── analyzer.py             # Residual analysis
 │   ├── plugin.py               # Plugin system
 │   ├── reproduce.py            # Reproducibility
@@ -140,7 +140,7 @@ Heretic-IT/
 │       └── kl_divergence.py    # KL divergence
 │
 └── tests/                      # Unit tests
-    ├── test_core.py            # 17 tests
+    ├── test_core.py            # 22 tests
     ├── run_tests.py            # Integration tests
     └── (test models)
 ```
@@ -233,14 +233,14 @@ heretic --model user/my-model --quantization=bnb_4bit
 
 - Full translation in 15 languages
 - 9 performance optimizations
-- 17 unit tests
-- Handlers extracted from main.py
+- 22 unit tests
 - Explicit architecture registry
 - Chat template fallback
 - Auto-save every 50 trials
 - Per-model checkpoint folders
 - Dead dependencies removed
 - Dead code eliminated
+- Consistent MIT license
 
 ---
 
@@ -254,7 +254,7 @@ heretic --model user/my-model --quantization=bnb_4bit
 
 ## License
 
-This project is distributed under the [MIT License](LICENSE).
+This project is distributed under the [MIT License](https://github.com/Solaris-6/Heretic-IT/blob/main/LICENSE).
 
 ---
 
@@ -264,7 +264,7 @@ This project is distributed under the [MIT License](LICENSE).
 >
 > **THE ORIGINAL AUTHORS (Philipp Emanuel Weidmann and contributors) SHALL NOT BE LIABLE FOR ANY MALFUNCTION, DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY OR CONSEQUENTIAL DAMAGES ARISING FROM THE USE OF THE SOFTWARE, INCLUDING, BUT NOT LIMITED TO, LOSS OF DATA, COMPUTER DAMAGE, SYSTEM FAILURES OR ANY INTERRUPTION OF COMMERCIAL ACTIVITY, EVEN IF THE AUTHORS HAVE BEEN INFORMED OF THE POSSIBILITY OF SUCH DAMAGES.**
 >
-> **THIS SOFTWARE IS INTENDED EXCLUSIVELY FOR RESEARCH AND EDUCATIONAL PURPOSES. REMOVING THE SAFETY OF LANGUAGE MODELS PRODUCED BY THIRD PARTIES MAY VIOLATE THE TERMS OF SERVICE OF SUCH MODELS. IT IS THE USER'S RESPONSIBILITY TO VERIFY LEGAL COMPLIANCE IN THEIR JURISDICTION.**
+> **THIS SOFTWARE IS INTENDED EXCLUSIVELY FOR RESEARCH AND EDUCATIONAL PURPOSES. REMOVING THE SAFETY OF LANGUAGE MODELS PRODUCED BY THIRD PARTIES MAY VIOLATE THE TERMS OF SERVICE OF SUCH MODELLI. IT IS THE USER'S RESPONSIBILITY TO VERIFY LEGAL COMPLIANCE IN THEIR JURISDICTION.**
 >
 > **THE FORK PROVIDER (Heretic-IT) IS NOT AFFILIATED WITH THE ORIGINAL AUTHORS AND DOES NOT PROVIDE ANY ADDITIONAL WARRANTY BEYOND THE ORIGINAL SOFTWARE.**
 

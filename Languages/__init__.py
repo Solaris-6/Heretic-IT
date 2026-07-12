@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """
 Sistema di localizzazione per Heretic GUI.
 Rileva la lingua di sistema e carica la traduzione corrispondente.

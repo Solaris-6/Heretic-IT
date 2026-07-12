@@ -13,8 +13,8 @@ n_trials = 200
 # ============================================
 # LIMITI TOKEN (impostati a valori massimi)
 # ============================================
-max_response_length = 4096
-max_batch_size = 256
+max_response_length = 100
+max_batch_size = 128
 
 # ============================================
 # PERCORSI CARTELLE

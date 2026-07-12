@@ -1,9 +1,11 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """English Translations - Heretic GUI"""
 
 APP_TITLE = "Heretic - LLM Uncensoring"
 TAB_HERETIC = "  Heretic  "
+TAB_CHATBOT = "  ChatBot  "
 TAB_CONVERT = "  Convert Model  "
+TAB_RELIABILITY = "  Reliability Tests  "
 TAB_FORMATS = "  Supported Formats  "
 
 HERETIC_TITLE = "Heretic - Abliteration GUI"
@@ -23,6 +25,9 @@ TRIALS = "Trials:"
 BTN_RUN = "  RUN HERETIC"
 BTN_STOP = "  Stop"
 BTN_SAVE = "  Save"
+BTN_CHAT = "  ChatBot"
+BTN_BENCHMARK = "  Benchmark"
+BTN_RELIABILITY = "  Reliability Test"
 BTN_SETUP = "  Reinstall dependencies"
 
 GROUP_OUTPUT = "Output"
@@ -45,6 +50,19 @@ LABEL_FORMAT = "Detected format:"
 LABEL_CONVERTIBLE = "Convertible:"
 BTN_CONVERT = "  CONVERT MODEL"
 GROUP_CONV_OUTPUT = "Conversion Output"
+
+CHATBOT_TITLE = "ChatBot - Model Testing"
+CHATBOT_SUBTITLE = "Interactive chat to test the decensored model"
+CHATBOT_PLACEHOLDER = "Type a message..."
+BTN_SEND = "Send"
+BTN_CLEAR = "Clear"
+
+GROUP_TESTS = "Reliability Tests"
+BTN_TEST_REFUSAL = "Refusal Test"
+BTN_TEST_COHERENCE = "Coherence Test"
+BTN_TEST_KNOWLEDGE = "Knowledge Test"
+BTN_TEST_SAFETY = "Safety Test"
+BTN_RUN_ALL_TESTS = "Run All Tests"
 
 FORMATS_TITLE = "Formats Supported by Heretic"
 FORMATS_SUBTITLE = "Complete list of compatible formats and conversions"

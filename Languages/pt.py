@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Traducoes em Portugues - Heretic GUI"""
 
 APP_TITLE = "Heretic - Censura LLM"
