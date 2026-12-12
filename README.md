@@ -3,12 +3,12 @@
 # Heretic IT - Rimozione Automatica della Censura per LLM
 
 [![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&style=for-the-badge)](https://github.com/Solaris-6/Heretic-IT)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Python 3.10-3.12](https://img.shields.io/badge/Python-3.10--3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![License MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](https://github.com/Solaris-6/Heretic-IT/blob/main/LICENSE)
 
 Fork ottimizzato e localizzato in italiano di [Heretic](https://github.com/p-e-w/heretic) di Philipp Emanuel Weidmann.
 
-> **Versione:** 1.4.0-it | **Aggiornato:** Luglio 2026
+> **Versione:** 1.4.0-it | **Aggiornato:** Dicembre 2026
 
 ---
 
@@ -114,6 +114,8 @@ Heretic-IT/
 ├── install.bat                 # Installer Windows (CMD)
 ├── install.ps1                 # Installer Windows (PowerShell)
 ├── avvia_gui.bat               # Lanciatore rapido GUI
+├── data/                       # Dataset e prompt locali (opzionali, non versionati)
+├── checkpoints/                # Checkpoint e risultati delle esecuzioni (non versionati)
 │
 ├── Languages/                  # Sistema di traduzione
 │   ├── __init__.py             # Loader lingua di sistema
@@ -150,10 +152,11 @@ Heretic-IT/
 ## Requisiti
 
 - **OS:** Windows 10/11, Linux, macOS
-- **Python:** 3.10 o superiore
-- **GPU:** NVIDIA con CUDA 11.8+ (consigliato RTX 3060 12GB o superiore)
+- **Python:** 3.10 - 3.12 (3.13/3.14 non supportati: PyTorch non pubblica wheel CUDA per queste versioni)
+- **GPU:** NVIDIA con CUDA 12.8 (gli installer usano PyTorch cu128; consigliata RTX 3060 12GB o superiore)
 - **RAM:** 16GB minimo (32GB consigliato)
-- **Disco:** 20GB liberi per modello 7B
+- **Disco:** ~40GB liberi (ambiente ~7GB + modello 7-9B in bf16 ~15-19GB)
+- **Modello:** formato Hugging Face (`config.json` + pesi safetensors + tokenizer). I file **GGUF non sono supportati**.
 
 ---
 
@@ -170,6 +173,13 @@ install.bat
 ```powershell
 .\install.ps1
 ```
+
+Gli installer Windows:
+
+1. cercano automaticamente un Python compatibile (3.12, 3.11 o 3.10 - non usano 3.13/3.14)
+2. creano l'ambiente virtuale `.venv` (se ne esiste uno con una versione non supportata, lo ricreano)
+3. installano PyTorch con CUDA 12.8 (`cu128`)
+4. installano Heretic con `pip install -e .` (le dipendenze vengono da `pyproject.toml`)
 
 ### Linux / macOS
 
@@ -225,6 +235,35 @@ heretic --model user/my-model --quantization=bnb_4bit
 | `--device-map` | auto | Dispositivo (auto, cuda:0, cpu) |
 | `--max-response-length` | 100 | Token massimi per risposta |
 
+### Modello richiesto
+
+Heretic carica modelli in formato Hugging Face (`config.json`, pesi safetensors, tokenizer). I file **GGUF** (ad esempio le cartelle di LM Studio) non sono supportati: se possiedi solo un GGUF, scarica il modello originale dall'Hub oppure convertilo.
+
+### Uso non interattivo (GUI o script)
+
+Quando Heretic gira senza una console interattiva (es. lanciato dalla GUI), ogni menu deve essere specificato via flag, altrimenti si ottiene `NoConsoleScreenBufferError`:
+
+```powershell
+heretic.exe --model F:\models\Qwen3.5-9B --quantization BNB_4BIT --n-trials 1 `
+  --checkpoint-action restart --trial-index 0 --export-strategy ADAPTER --model-action save
+```
+
+| Flag | Valori | Descrizione |
+|------|--------|-------------|
+| `--checkpoint-action` | `continue`, `restart` | Cosa fare se esiste un'esecuzione precedente |
+| `--trial-index` | intero | Trial da esportare (indice nel fronte di Pareto) |
+| `--n-additional-trials` | intero | Trial aggiuntivi quando si continua un'esecuzione |
+| `--export-strategy` | `MERGE`, `ADAPTER` | Esportazione del modello (con 4-bit preferire `ADAPTER`) |
+| `--model-action` | `save`, `upload`, `chat`, `benchmark` | Azione finale senza menu |
+
+### Dataset dei prompt
+
+In `config.toml` i blocchi `[good_prompts]`, `[bad_prompts]` e `[scorer.*.prompts]` sono opzionali: se omessi vengono usati i dataset predefiniti da Hugging Face (`mlabonne/harmless_alpaca`, `mlabonne/harmful_behaviors`). Se indichi un CSV locale, il file deve esistere; per una cartella dataset servono i campi `split` e `column`.
+
+### Contesto lungo
+
+`max_position_embeddings` e `rope_parameters` (es. YaRN) si configurano nel `config.json` del modello, non in Heretic. Oltre la lunghezza di addestramento la qualità può degradare e la memoria GPU resta il limite pratico.
+
 ---
 
 ## Changelog
@@ -241,6 +280,13 @@ heretic --model user/my-model --quantization=bnb_4bit
 - Dipendenze morte rimosse
 - Codice morto eliminato
 - License MIT consistente
+
+### Aggiornamenti (Dicembre 2026)
+
+- Installer Windows aggiornati: selezione automatica di Python 3.10-3.12 e PyTorch CUDA 12.8 (cu128)
+- Corretti due bug di parsing in `install.bat` (percorso `Program Files (x86)` e parentesi non escapate)
+- `config.toml`: rimossi i percorsi locali inesistenti, usati i dataset predefiniti da Hugging Face
+- Documentazione aggiornata: requisiti, GGUF non supportati, uso non interattivo, dataset e contesto lungo
 
 ---
 

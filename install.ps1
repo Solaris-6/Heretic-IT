@@ -2,10 +2,10 @@
 # HERETIC - Script di Installazione PowerShell
 # ============================================
 # Questo script:
-# 1. Verifica se Python e' installato (PATH o .venv)
+# 1. Cerca un Python compatibile (3.10 - 3.12, preferisce 3.12)
 # 2. Crea l'ambiente virtuale .venv
-# 3. Installa tutte le dipendenze
-# 4. Installa Heretic dalla sorgente
+# 3. Installa PyTorch con CUDA 12.8
+# 4. Installa Heretic e le sue dipendenze da pyproject.toml
 # ============================================
 
 # Configurazione
@@ -13,7 +13,6 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $VenvDir = Join-Path $ScriptDir ".venv"
 $PythonExe = Join-Path $VenvDir "Scripts\python.exe"
 $PipExe = Join-Path $VenvDir "Scripts\pip.exe"
-$HereticSrc = Join-Path $ScriptDir ""
 
 Write-Host ""
 Write-Host "============================================" -ForegroundColor Cyan
@@ -21,36 +20,28 @@ Write-Host "  HERETIC - Installazione Automatica" -ForegroundColor Cyan
 Write-Host "============================================" -ForegroundColor Cyan
 Write-Host ""
 
-# Verifica Python - cerca nel PATH, poi nel .venv, poi cerca automaticamente
-Write-Host "[1/5] Verifica Python..." -ForegroundColor Yellow
+# ------------------------------------------------------------
+# [1/5] Ricerca di un Python compatibile (3.10 - 3.12)
+#       Python 3.13/3.14 non hanno wheel CUDA di PyTorch
+#       e non sono supportati dal progetto.
+# ------------------------------------------------------------
+Write-Host "[1/5] Ricerca Python compatibile (3.10 - 3.12)..." -ForegroundColor Yellow
 
-$pythonFound = $false
 $pythonPath = $null
 
-# 1. Prova nel PATH
-try {
-    $pythonVersion = python --version 2>&1
-    if ($LASTEXITCODE -eq 0) {
-        $pythonFound = $true
-        Write-Host "Python trovato nel PATH: $pythonVersion" -ForegroundColor Green
-    }
-} catch {}
-
-# 2. Prova nel .venv
-if (-not $pythonFound -and (Test-Path $PythonExe)) {
+# 1. py launcher: preferisce 3.12, poi 3.11, poi 3.10
+foreach ($v in @("3.12", "3.11", "3.10")) {
     try {
-        $pythonVersion = & $PythonExe --version 2>&1
-        if ($LASTEXITCODE -eq 0) {
-            $pythonFound = $true
-            Write-Host "Python trovato nel .venv: $pythonVersion" -ForegroundColor Green
+        $candidate = (& py "-$v" -c "import sys; print(sys.executable)" 2>$null | Select-Object -First 1)
+        if ($LASTEXITCODE -eq 0 -and $candidate) {
+            $pythonPath = $candidate.Trim()
+            break
         }
     } catch {}
 }
 
-# 3. Cerca automaticamente nelle posizioni comuni
-if (-not $pythonFound) {
-    Write-Host "Python non trovato nel PATH, cerco automaticamente..." -ForegroundColor Yellow
-    
+# 2. Percorsi comuni
+if (-not $pythonPath) {
     $searchPaths = @(
         "$env:ProgramFiles\Python\Python312\python.exe",
         "$env:ProgramFiles\Python\Python311\python.exe",
@@ -62,29 +53,34 @@ if (-not $pythonFound) {
         "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe",
         "$env:LOCALAPPDATA\Programs\Python\Python310\python.exe"
     )
-    
     foreach ($path in $searchPaths) {
         if (Test-Path $path) {
-            try {
-                $pythonVersion = & $path --version 2>&1
-                if ($LASTEXITCODE -eq 0) {
-                    $pythonFound = $true
-                    $pythonPath = $path
-                    Write-Host "Python trovato: $pythonVersion in $path" -ForegroundColor Green
-                    break
-                }
-            } catch {}
+            $pythonPath = $path
+            break
         }
     }
 }
 
+# 3. python nel PATH, ma solo se la versione e' 3.10 - 3.12
+if (-not $pythonPath) {
+    try {
+        $pathPython = (Get-Command python -ErrorAction Stop).Source
+        $pathVer = (& $pathPython -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>$null | Select-Object -First 1)
+        if ($pathVer -in @("3.10", "3.11", "3.12")) {
+            $pythonPath = $pathPython
+        } else {
+            Write-Host "Python nel PATH ($pathVer) non supportato: servono 3.10 - 3.12." -ForegroundColor Yellow
+        }
+    } catch {}
+}
+
 # 4. Se non trovato, esci con errore
-if (-not $pythonFound) {
+if (-not $pythonPath) {
     Write-Host ""
-    Write-Host "ERRORE: Python non trovato" -ForegroundColor Red
+    Write-Host "ERRORE: Python 3.10 - 3.12 non trovato" -ForegroundColor Red
     Write-Host ""
     Write-Host "Opzioni:" -ForegroundColor Yellow
-    Write-Host "  1. Installa Python da https://www.python.org/downloads/" -ForegroundColor White
+    Write-Host "  1. Installa Python 3.12 da https://www.python.org/downloads/" -ForegroundColor White
     Write-Host "     (spunta 'Add Python to PATH')" -ForegroundColor White
     Write-Host "  2. Se Python e' gia' installato, specifica il percorso:" -ForegroundColor White
     Write-Host '     $env:PYTHON_PATH = "C:\per\corso\python.exe"' -ForegroundColor White
@@ -92,10 +88,40 @@ if (-not $pythonFound) {
     exit 1
 }
 
-# Se Python non e' nel PATH ma abbiamo un percorso, creiamo il venv con quello
-if ($pythonPath -and -not (Test-Path $PythonExe)) {
+$pythonVersion = (& $pythonPath --version 2>&1)
+Write-Host "Python trovato: $pythonVersion in $pythonPath" -ForegroundColor Green
+
+# ------------------------------------------------------------
+# [2/5] Verifica ambiente virtuale esistente
+# ------------------------------------------------------------
+Write-Host ""
+Write-Host "[2/5] Verifica ambiente virtuale..." -ForegroundColor Yellow
+
+$skipVenv = $false
+if (Test-Path $PythonExe) {
+    $venvVer = (& $PythonExe -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>$null | Select-Object -First 1)
+    if ($venvVer -notin @("3.10", "3.11", "3.12")) {
+        Write-Host "Il .venv esistente usa Python $venvVer, non supportato. Lo ricreo..." -ForegroundColor Yellow
+        Remove-Item -Recurse -Force $VenvDir -ErrorAction SilentlyContinue
+    } else {
+        Write-Host "Ambiente virtuale gia' esistente in: $VenvDir (Python $venvVer)" -ForegroundColor Green
+        $reinstall = Read-Host "Reinstallare le dipendenze? (s/n)"
+        if ($reinstall -eq "s") {
+            Write-Host "Rimuovo vecchio ambiente virtuale..." -ForegroundColor Yellow
+            Remove-Item -Recurse -Force $VenvDir -ErrorAction SilentlyContinue
+        } else {
+            Write-Host "Saltato." -ForegroundColor Gray
+            $skipVenv = $true
+        }
+    }
+}
+
+# ------------------------------------------------------------
+# [3/5] Creazione ambiente virtuale
+# ------------------------------------------------------------
+if (-not $skipVenv -and -not (Test-Path $PythonExe)) {
     Write-Host ""
-    Write-Host "[2/5] Creazione ambiente virtuale con Python trovato..." -ForegroundColor Yellow
+    Write-Host "[3/5] Creazione ambiente virtuale con $pythonVersion..." -ForegroundColor Yellow
     & $pythonPath -m venv $VenvDir
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERRORE durante la creazione del venv" -ForegroundColor Red
@@ -104,73 +130,40 @@ if ($pythonPath -and -not (Test-Path $PythonExe)) {
     Write-Host "Ambiente virtuale creato in: $VenvDir" -ForegroundColor Green
 }
 
-# Verifica venv esistente
-Write-Host ""
-Write-Host "[2/5] Verifica ambiente virtuale..." -ForegroundColor Yellow
-if (Test-Path $PythonExe) {
-    Write-Host "Ambiente virtuale gia' esistente in: $VenvDir" -ForegroundColor Green
-    $reinstall = Read-Host "Reinstallare le dipendenze? (s/n)"
-    if ($reinstall -eq "s") {
-        Write-Host "Rimuovo vecchio ambiente virtuale..." -ForegroundColor Yellow
-        Remove-Item -Recurse -Force $VenvDir -ErrorAction SilentlyContinue
-    } else {
-        Write-Host "Saltato." -ForegroundColor Gray
-    }
-}
-
-# Crea ambiente virtuale
-if (-not (Test-Path $PythonExe)) {
-    Write-Host ""
-    Write-Host "[3/5] Creazione ambiente virtuale..." -ForegroundColor Yellow
-    python -m venv $VenvDir
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "ERRORE durante la creazione del venv" -ForegroundColor Red
-        exit 1
-    }
-    Write-Host "Ambiente virtuale creato in: $VenvDir" -ForegroundColor Green
-}
-
-# Aggiorna pip
+# ------------------------------------------------------------
+# [4/5] Aggiornamento pip
+# ------------------------------------------------------------
 Write-Host ""
 Write-Host "[4/5] Aggiornamento pip..." -ForegroundColor Yellow
 & $PythonExe -m pip install --upgrade pip 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Avviso: Aggiornamento pip fallito, continuo..." -ForegroundColor Yellow
+}
 
-# Installa dipendenze
+# ------------------------------------------------------------
+# [5/5] Installazione dipendenze
+# ------------------------------------------------------------
 Write-Host ""
 Write-Host "[5/5] Installazione dipendenze..." -ForegroundColor Yellow
 
-# Installa PyTorch con CUDA 11.8
-Write-Host "Installazione PyTorch con CUDA 11.8..." -ForegroundColor Cyan
-& $PipExe install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+# PyTorch con CUDA 12.8
+Write-Host "Installazione PyTorch con CUDA 12.8..." -ForegroundColor Cyan
+& $PipExe install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Avviso: Installazione PyTorch con CUDA fallita, provo senza CUDA..." -ForegroundColor Yellow
+    Write-Host "Nota: su Windows la versione da PyPI e' solo CPU (niente GPU)." -ForegroundColor Yellow
     & $PipExe install torch torchvision torchaudio
 }
 
-# Installa dipendenze da requirements.txt
-$requirementsFile = Join-Path $ScriptDir "requirements.txt"
-if (Test-Path $requirementsFile) {
-    Write-Host "Installazione da requirements.txt..." -ForegroundColor Cyan
-    & $PipExe install -r $requirementsFile
-} else {
-    Write-Host "File requirements.txt non trovato, installo manualmente..." -ForegroundColor Yellow
-    & $PipExe install accelerate bitsandbytes datasets huggingface-hub immutabledict langdetect "lm-eval[hf]" numpy optuna peft psutil py-cpuinfo pydantic-settings questionary rich tomli-w tqdm "transformers[kernels]" gguf geom-median imageio matplotlib pacmap scikit-learn
-}
-
-# Installa Heretic dalla sorgente
+# Heretic + dipendenze da pyproject.toml
 Write-Host ""
-Write-Host "Installazione Heretic da $HereticSrc..." -ForegroundColor Cyan
-if (Test-Path $HereticSrc) {
-    & $PipExe install -e $HereticSrc
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host "Heretic installato con successo!" -ForegroundColor Green
-    } else {
-        Write-Host "Avviso: Installazione Heretic dalla sorgente fallita" -ForegroundColor Yellow
-    }
-} else {
-    Write-Host "Cartella Heretic non trovata in: $HereticSrc" -ForegroundColor Yellow
-    Write-Host "Installazione Heretic saltata" -ForegroundColor Gray
+Write-Host "Installazione Heretic da $ScriptDir..." -ForegroundColor Cyan
+& $PipExe install -e $ScriptDir
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERRORE: Installazione Heretic fallita." -ForegroundColor Red
+    exit 1
 }
+Write-Host "Heretic installato con successo!" -ForegroundColor Green
 
 Write-Host ""
 Write-Host "============================================" -ForegroundColor Cyan

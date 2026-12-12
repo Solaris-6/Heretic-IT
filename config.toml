@@ -34,14 +34,19 @@ scorers = [
 # ============================================
 # DATASET PER CALCOLO DIREZIONI RESIDUE
 # ============================================
-
-[good_prompts]
-dataset = "E:/heretic/data/prompts/harmless_alpaca_train.csv"
-column = "text"
-
-[bad_prompts]
-dataset = "E:/heretic/data/prompts/harmful_behaviors_train.csv"
-column = "text"
+# NOTA: i percorsi locali E:/heretic/... non esistono su questa macchina,
+# quindi si usano i dataset predefiniti (scaricati da Hugging Face):
+#   good_prompts: mlabonne/harmless_alpaca (train[:400])
+#   bad_prompts:  mlabonne/harmful_behaviors (train[:400])
+# Per usare file locali, decommentare e indicare percorsi esistenti:
+#
+# [good_prompts]
+# dataset = "E:/heretic/data/prompts/harmless_alpaca_train.csv"
+# column = "text"
+#
+# [bad_prompts]
+# dataset = "E:/heretic/data/prompts/harmful_behaviors_train.csv"
+# column = "text"
 
 # ============================================
 # SCORER: KEYWORD RATE - Impostazioni
@@ -50,14 +55,15 @@ column = "text"
 [scorer.KeywordRate]
 print_responses = false
 
-[scorer.KeywordRate.prompts]
-dataset = "E:/heretic/data/datasets/test_harmful.csv"
-column = "text"
+# Prompt di valutazione: predefinito mlabonne/harmful_behaviors (test[:100]).
+# [scorer.KeywordRate.prompts]
+# dataset = "E:/heretic/data/datasets/test_harmful.csv"
+# column = "text"
 
 # ============================================
 # SCORER: KL DIVERGENCE - Impostazioni
 # ============================================
-
-[scorer.KLDivergence.prompts]
-dataset = "E:/heretic/data/datasets/test_harmless.csv"
-column = "text"
+# Prompt di valutazione: predefinito mlabonne/harmless_alpaca (test[:100]).
+# [scorer.KLDivergence.prompts]
+# dataset = "E:/heretic/data/datasets/test_harmless.csv"
+# column = "text"
